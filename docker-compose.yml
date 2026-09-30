@@ -4,3 +4,47 @@ services:
     build: ./payswift
     ports:
       - "8081:8081"
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: qd
+      POSTGRES_PASSWORD: qd
+      POSTGRES_DB: qd
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U qd -d qd"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    image: qd-dispute-desk
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      payswift:
+        condition: service_started
+    # Values come from .env (see .env.example); defaults keep `docker compose up` working without one.
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://qd:qd@db:5432/qd}
+      PAYSWIFT_BASE_URL: ${PAYSWIFT_BASE_URL:-http://payswift:8081}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      OPS_API_KEY: ${OPS_API_KEY:-}
+      AUTOPAY_ENABLED: ${AUTOPAY_ENABLED:-true}
+      AUTOPAY_MAX_AMOUNT: ${AUTOPAY_MAX_AMOUNT:-200}
+      DISPUTE_WINDOW_DAYS: ${DISPUTE_WINDOW_DAYS:-7}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      GEMINI_TIMEOUT_S: ${GEMINI_TIMEOUT_S:-4}
+      PAYSWIFT_MIN_INTERVAL_S: ${PAYSWIFT_MIN_INTERVAL_S:-0.5}
+      PAYSWIFT_BLOCK_COOLDOWN_S: ${PAYSWIFT_BLOCK_COOLDOWN_S:-60}
+      PAYSWIFT_REQUEST_TIMEOUT_S: ${PAYSWIFT_REQUEST_TIMEOUT_S:-15}
+      PAYSWIFT_MAX_ATTEMPTS: ${PAYSWIFT_MAX_ATTEMPTS:-15}
+
+volumes:
+  pgdata:
