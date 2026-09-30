@@ -1,3 +1,5 @@
+### I built this with Kiro (an AI IDE, running Claude) in many short session. Kiro's chat export wasn't available in the version I used, so there's no raw export here so i copy paste the entire chat below ###
+
 I have already cloned the repo, so you don't have to clone it. Read all the files in the repo carefully (BRIEF, SUBMISSION, docs/policy.md, all of data/, payswift/ docs and compose) and make a plan so I can see what we are making and how, what the tradeoffs are and why, and how we can improve it. I can give my suggestions in it too. and test the payswift docker image see how it works whats the input and output behaviour and what are the fields and constraints and error and all other important points . Don't write any code yet.
 
 
