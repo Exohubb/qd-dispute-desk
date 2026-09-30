@@ -27,18 +27,20 @@ docker run --rm qd-dispute-desk python -m pytest -q # 28 unit tests
 ```bash
 curl -s -X POST localhost:8000/messages -H 'Content-Type: application/json' -d '{"message_id":"wamid.TEST1",
   "rider_id":"R003","text":"Bhai order T926334 ka surge nahi mila, 20 tarikh wala","received_at":"2026-09-22T09:05:00+05:30"}'
-
+# -> {"reply":"Aapki baat sahi hai. ₹25 aapke account mein bhej rahe hain. ...","outcome":"pay","amount":25}
+# over ₹200 -> needs_approval: rider R016, text "19 sept ke 5 orders ka paisa hi nahi aaya" (₹425)
+```
 
 **Ops API** (header `X-Ops-Key: <OPS_API_KEY>`; the endpoints return 401 without it and 403 if the key is unset):
 ```bash
 K=$(grep ^OPS_API_KEY .env | cut -d= -f2)
 curl -s -H "X-Ops-Key: $K" "localhost:8000/ops/disputes?status=pending_approval"   # queue (also ?outcome=, ?rider_id=)
-curl -s -H "X-Ops-Key: $K" localhost:8000/ops/disputes/2        # message, extraction, calculation, claims, payout, audit
-curl -s -X POST -H "X-Ops-Key: $K" -H 'Content-Type: application/json' \
 ID=1   # an "id" from the queue above
 curl -s -H "X-Ops-Key: $K" localhost:8000/ops/disputes/$ID      # message, extraction, calculation, claims, payout, audit
 curl -s -X POST -H "X-Ops-Key: $K" -H 'Content-Type: application/json' \
      -d '{"approver":"meera","note":"checked"}' localhost:8000/ops/disputes/$ID/approve   # or /reject (409 unless pending)
+curl -s -H "X-Ops-Key: $K" localhost:8000/ops/reconcile         # our payouts vs the PaySwift ledger
+curl -s -H "X-Ops-Key: $K" localhost:8000/ops/stats             # counts by outcome/status, payouts
 curl -s localhost:8081/v1/payouts                               # the PaySwift ledger itself
 ```
 **Ops desk in the browser:** http://localhost:8000/ops. Log in with any username and `OPS_API_KEY` as the password. It shows the queue (pending approvals first), each dispute's full trail, and Approve/Reject buttons.
